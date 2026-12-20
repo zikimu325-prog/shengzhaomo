@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>抄本 / 木刻原语验收</title>
+<style>
+  :root {
+    --codex-paper: #E3D7BF;
+    --codex-ink: #4D4A3F;
+    --codex-red: #A9684A;
+    --codex-gold: #BF975B;
+    --codex-green: #6D6950;
+    --codex-blue: #768F95;
+  }
+  body { margin: 0; background: #efeae0; color: #17130f;
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    padding: 24px; }
+  h2 { font-size: 15px; letter-spacing: .12em; margin: 0 0 10px; }
+  .row { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 26px; align-items: flex-start; }
+  .paper { position: relative; background: var(--codex-paper); color: var(--codex-ink);
+    padding: 18px; border: 1px solid rgba(77,74,63,.35); }
+  .paper svg { display: block; }
+  .cap { font: 11px/1.5 ui-monospace, monospace; color: #7c7164; margin-top: 8px; }
+  .rota__num, .rota__val { font-family: Georgia, "Times New Roman", serif; }
+  .rota__pigment { mix-blend-mode: multiply; }
+</style>
+</head>
+<body>
+<h2>9 · 卷须藤蔓 — 涡卷大小 / 叶片数承载数据</h2>
+<div class="row" id="vines"></div>
+
+<h2>10 · 命数轮 — 环宽 ∝ log 命数，外圈对数尺，指针读数</h2>
+<div class="row" id="rotas"></div>
+
+<script src="../js/draw.js"></script>
+<script>
+  var host = document.getElementById("vines");
+  var vines = [
+    { t: "三纪元：涡卷大小 ∝ sqrt(时长)，叶片 = 事件数，花蕾 = 关键节点",
+      h: 54, seed: 7,
+      units: [
+        { size: 1.0, leaves: 4, bud: true },
+        { size: 0.3, leaves: 2, bud: true },
+        { size: 0.65, leaves: 3, bud: false }
+      ] },
+    { t: "等大七涡卷（无数据可编码时的退化形态）", h: 40, seed: 3, n: 7 },
+    { t: "纵向条带 · 六涡卷", h: 46, seed: 5, vertical: true, n: 6 }
+  ];
+  vines.forEach(function (v) {
+    var box = document.createElement("div");
+    box.className = "paper";
+    var svg = Draw.rinceau({ h: v.h, seed: v.seed, n: v.n, units: v.units,
+      vertical: v.vertical, label: v.t });
+    box.style.width = v.vertical ? "70px" : "auto";
+    box.appendChild(svg);
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = v.t + " ｜ 涡卷 " + svg.__meta.volutes + " ｜ 叶 " + svg.__meta.leaves;
+    box.appendChild(cap);
+    host.appendChild(box);
+  });
+
+  // 命数轮：内→外，恒相之上 → 无相
+  var TIERS = [
+    { name: "恒相之上", value: 1000, tint: "gold" },
+    { name: "恒相", value: 500, tint: "blue" },
+    { name: "易相", value: 200, tint: "green" },
+    { name: "清相", value: 150, tint: "gold" },
+    { name: "满相", value: 100, tint: "green" },
+    { name: "残相", value: 50, tint: "blue" },
+    { name: "无相", value: 10, tint: null }
+  ];
+  var host2 = document.getElementById("rotas");
+  [[300, 10], [300, 200], [420, 500]].forEach(function (cfg) {
+    var sz = cfg[0], val = cfg[1];
+    var box = document.createElement("div");
+    box.className = "paper";
+    var svg = Draw.rota({ size: sz, tiers: TIERS, seed: 5, value: val });
+    box.appendChild(svg);
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    var m = svg.__meta;
+    cap.textContent = "size " + sz + " ｜ 指针 " + val + " 命数 → 第 " + (m.tierAt(val) + 1) +
+      " 环 ｜ 环半径 " + m.radii.map(function (x) { return Math.round(x); }).join("/");
+    box.appendChild(cap);
+    host2.appendChild(box);
+  });
+</script>
+</body>
+</html>

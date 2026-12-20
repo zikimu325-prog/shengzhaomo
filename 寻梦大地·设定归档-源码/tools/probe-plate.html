@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>绘制原语验收</title>
+<style>
+  :root { --plate-bg: #0E100F; --plate-accent: #C8452C; }
+  body { margin: 0; background: #efeae0; color: #17130f;
+    font-family: "Microsoft YaHei", sans-serif; padding: 24px; }
+  h2 { font-size: 15px; letter-spacing: .12em; margin: 0 0 10px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
+  .plate { position: relative; background: var(--plate-bg); color: #E8E2D4;
+    padding: 18px; }
+  .plate::before { content: ""; position: absolute; inset: 0; border: 1px solid rgba(232,226,212,.55); }
+  .plate::after { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(232,226,212,.16); }
+  .plate svg { display: block; }
+  .cap { font: 11px/1.5 ui-monospace, monospace; color: #a89e8f; margin-top: 8px; }
+  .no { position: absolute; left: 10px; bottom: 6px; font: 10px ui-monospace, monospace;
+    color: rgba(232,226,212,.5); }
+</style>
+</head>
+<body>
+<h2>7 · 折叠链（相力键）— 同一链长，不同折叠状态</h2>
+<div class="row" id="folds"></div>
+
+<h2>8 · 放射对称标本（多元梦相）— 对称阶数不同即不同类</h2>
+<div class="row" id="specs"></div>
+
+<h2>9 · 五相法七境构型</h2>
+<div class="row" id="ranks"></div>
+
+<script src="../js/draw.js"></script>
+<script>
+  var folds = [
+    { t: "无序态 · 游离", chains: [{ n: 20, scatter: true, radius: 4, seed: 11 }] },
+    { t: "折叠中", chains: [{ n: 22, compact: 0, seed: 11 }] },
+    { t: "有序态 · 稳固", chains: [{ n: 22, compact: 0.9, seed: 11 }] },
+    { t: "朊相 · 错误折叠", chains: [{ n: 22, compact: 0.9, seed: 11, misfold: 9, misfoldLen: 6 }] }
+  ];
+  var host = document.getElementById("folds");
+  folds.forEach(function (f, i) {
+    var box = document.createElement("div");
+    box.className = "plate";
+    var svg = Draw.foldChain({ w: 300, h: 300, chains: f.chains, label: f.t });
+    box.appendChild(svg);
+    var no = document.createElement("span");
+    no.className = "no"; no.textContent = String(i + 1);
+    box.appendChild(no);
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = f.t + " ｜ 残基 " + svg.__meta.residues +
+      " ｜ 接触 " + svg.__meta.contacts;
+    box.appendChild(cap);
+    host.appendChild(box);
+  });
+
+  var ranks = [
+    { t: "无相 · 游离", chains: [{ n: 16, scatter: true, radius: 3, seed: 3 }] },
+    { t: "残相 · 排异断链", chains: [{ n: 16, compact: 0.3, seed: 5, gaps: [4, 9, 13] }] },
+    { t: "满相 · 稳态泵", chains: [{ ring: 3 }] },
+    { t: "清相 · 立体折叠", chains: [{ n: 26, compact: 0.95, seed: 8 }] },
+    { t: "易相 · 自创闭环", chains: [{ ring: 2 }, { ring: 2, offset: [2, 1] }] },
+    { t: "恒相 · 完整逻辑链", chains: [{ ring: 3 }, { n: 12, compact: 0.9, seed: 31, closed: true }] },
+    { t: "恒相之上 · 破格", chains: [{ n: 30, compact: 0.85, seed: 41 }], fit: false, unit: 66 }
+  ];
+  var host3 = document.getElementById("ranks");
+  ranks.forEach(function (f, i) {
+    var box = document.createElement("div");
+    box.className = "plate";
+    var svg = Draw.foldChain({ w: 300, h: 300, chains: f.chains, fit: f.fit, unit: f.unit, label: f.t });
+    box.appendChild(svg);
+    var no = document.createElement("span");
+    no.className = "no"; no.textContent = String(i + 1);
+    box.appendChild(no);
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = f.t + " ｜ 残基 " + svg.__meta.residues + " ｜ 接触 " + svg.__meta.contacts;
+    box.appendChild(cap);
+    host3.appendChild(box);
+  });
+
+  var specs = [
+    { t: "五阶", n: 5, shells: 1 },
+    { t: "七阶 · 远构之门", n: 7, shells: 3 },
+    { t: "八阶 · 刑弼", n: 8, shells: 2 },
+    { t: "十二阶", n: 12, shells: 3 }
+  ];
+  var host2 = document.getElementById("specs");
+  specs.forEach(function (s, i) {
+    var box = document.createElement("div");
+    box.className = "plate";
+    var svg = Draw.specimen({ size: 300, n: s.n, shells: s.shells, seed: 7 + i, label: s.t });
+    box.appendChild(svg);
+    var no = document.createElement("span");
+    no.className = "no"; no.textContent = String(i + 1);
+    box.appendChild(no);
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = s.t + " ｜ 阶 " + svg.__meta.n + " ｜ 壳 " + svg.__meta.shells +
+      " ｜ 刺 " + svg.__meta.spines;
+    box.appendChild(cap);
+    host2.appendChild(box);
+  });
+</script>
+</body>
+</html>

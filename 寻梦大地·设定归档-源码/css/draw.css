@@ -1,0 +1,163 @@
+/* ============================================================
+   DRAW — 代码绘制图形的样式层
+   图形本身由 js/draw.js 现场生成（SVG / Canvas），这里只管摆放与配色。
+   零图片依赖：全部由参数与数据算出来，图形随数据变化。
+
+   约束（来自风格卡实测规律，写在这里防止后人随手改坏）：
+     · 线条一律 1px 发丝线 + 墨色透明度，不引入独立灰（rule-border-weight）
+     · 圆只出现在印章/刻度这类有语义的地方（rule-radius-consistency）
+     · 装饰必须承载信息：刻度数、线数、网格密度都对应真实数据
+     · 编号用等宽字体（--font-mono）
+   ============================================================ */
+
+.draw-contour,
+.draw-grid,
+.draw-ruler,
+.draw-seal,
+.draw-sigil { display: block; overflow: visible; }
+
+/* ============================================================
+   1 · 章节头 · 地形等高线
+   线数 = 该章节内容块数 ÷ 6，clamp 到 4–10，种子 = 章节 id。
+   所以「游戏」章（74 块）画 10 条线，「人物」章（10 块）画 4 条——
+   密与疏是真实内容量，不是随手调的装饰参数。
+   下限 4：再少就只剩几个孤岛，看着像脏点不像地形。
+   上限 10：12 条以上会挤成一片灰，反而盖过右上角的留白。
+   ============================================================ */
+.chapter__head { position: relative; }
+
+.chapter__topo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(44%, 34rem);
+  height: 100%;
+  color: var(--fg);
+  /* SVG 内部已有 .16–.66 的分级透明度，这里再压一层整体强度 */
+  opacity: 0.34;
+  pointer-events: none;
+  overflow: hidden;
+  /* 定位元素默认画在静态内容之上，必须显式压到底层，
+     否则等高线会盖住标题与导语。 */
+  z-index: 0;
+  /* 向左渐隐：线条不压住标题与导语，只在右侧留一层「地形」 */
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 42%, transparent 100%);
+}
+.chapter__topo svg { width: 100%; height: 100%; }
+.chapter__head > .chapter__no,
+.chapter__head > .chapter__meta { position: relative; z-index: 1; }
+
+/* ============================================================
+   2 · 章节头 · 标尺
+   刻度数 = 该章节节数，挂在原来那条分隔线下面。
+   它不新增一条线，而是把「这条线」升级成一把有刻度的尺：
+   一眼看出本章有 9 节还是 22 节。
+   ============================================================ */
+.chapter__ruler {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* 绝对定位的百分比参照的是 padding box，所以要再加 1px 才落在分隔线下方 */
+  top: calc(100% + 1px);
+  height: 0.9rem;
+  color: var(--fg);
+  pointer-events: none;
+}
+.chapter__ruler svg { width: 100%; height: 100%; }
+
+/* ============================================================
+   3 · 目录面板 · 进度印章
+   环形刻度数 = 全书章节数，实心刻度 = 当前所在章，中心 = 当前章编号。
+   侧键上本来就有「01」这个编号，印章把「读到第几章」变成可以一眼扫过的环。
+   ============================================================ */
+.toc__seal {
+  flex: none;
+  align-self: center;
+  /* 紧贴标题右侧，把关闭按钮挤到最右（父级是 space-between） */
+  margin-right: auto;
+  width: 3.4rem;
+  height: 3.4rem;
+  color: var(--fg);
+}
+.toc__seal svg { width: 100%; height: 100%; }
+
+.draw-seal__no {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  fill: currentColor;
+  letter-spacing: 0.02em;
+}
+
+/* ============================================================
+   4 · 档案室 · 坐标网底纹
+   档案室是索引区，网格 = 档案柜的抽屉格子，语义正好对得上。
+   透明度压到「暗示结构存在」的程度，不与条目文字抢对比。
+   ============================================================ */
+.arch { position: relative; }
+
+.arch__grid {
+  position: absolute;
+  top: 0;
+  right: 0;
+  /* 固定宽高比：格子在任何屏宽下都是正方，不会被拉成细长条 */
+  width: min(100%, 46rem);
+  aspect-ratio: 16 / 10;
+  color: var(--fg);
+  opacity: 0.5;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  /* 向左、向下同时渐隐：只在右上角留一块「档案柜格子」 */
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 38%, transparent 82%),
+    linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, #000 38%, transparent 82%),
+    linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.arch__grid svg { width: 100%; height: 100%; }
+/* 面板收起时只剩一条工具栏，网格不能还按 16:10 撑出去压到下面的内容 */
+.arch:not(.is-open) .arch__grid { aspect-ratio: auto; height: 100%; }
+.arch > *:not(.arch__grid) { position: relative; z-index: 1; }
+
+/* ============================================================
+   5 · 相力符号
+   符号由相态名推出（折叠 / 流动 / 纠缠 / 虚相），不是随手挑的图标。
+   一排三个相态只有两个带图标会被看成渲染出错，所以：
+   整组只要有一个认得出，认不出的就用「未定态」兜底；一个都认不出就整组不画。
+   ============================================================ */
+.fold__key { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.fold__sigil {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--faint);
+  transition: color 0.3s var(--ease);
+}
+.fold__sigil svg { width: 100%; height: 100%; }
+.fold__state.is-on .fold__sigil { color: var(--accent); }
+
+/* 窄屏：头部变成单列，标题与导语铺满整行，等高线再铺右侧就一定会压字。
+   改成只占顶部一条带（正好垫在巨型编号后面），导语区域保持干净。 */
+@media (max-width: 720px) {
+  .chapter__topo {
+    width: 100%;
+    height: 11rem;
+    opacity: 0.24;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  }
+  .toc__seal { width: 2.8rem; height: 2.8rem; }
+}
+
+/* 打印与减动效：底纹全部退场，只留文字 */
+@media print {
+  .chapter__topo,
+  .chapter__ruler,
+  .arch__grid,
+  .fold__sigil { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold__sigil { transition: none; }
+}
